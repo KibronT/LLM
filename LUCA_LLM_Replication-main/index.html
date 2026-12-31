@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description"
+          content="Ask questions about the 2030 Census Local Update of Census Addresses (LUCA) operation. Answers come from the official FAQ and program materials.">
+    <meta name="color-scheme" content="light dark">
+
+    <title>LUCA Assistant</title>
+
+    <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+
+    <link rel="stylesheet" href="css/theme.css">
+    <link rel="stylesheet" href="css/layout.css">
+    <link rel="stylesheet" href="css/chat.css">
+
+    <!-- Apply the saved theme before first paint to avoid a flash. -->
+    <script src="js/theme-boot.js"></script>
+</head>
+
+<body>
+
+<a class="skip-link" href="#composerInput">Skip to the question box</a>
+
+<div class="app" id="app">
+
+    <!-- ================= SIDEBAR ================= -->
+
+    <aside class="sidebar" id="sidebar" aria-label="Chats and resources">
+
+        <div class="sidebar-top">
+            <a class="wordmark" href="./" aria-label="LUCA Assistant home">
+                <svg class="wordmark-mark" viewBox="0 0 32 32" aria-hidden="true">
+                    <rect width="32" height="32" rx="8" fill="var(--accent)"/>
+                    <path d="M11 3v26M21 3v26M3 12h26M3 22h26"
+                          stroke="var(--on-accent)" stroke-opacity=".28" stroke-width="1.2"/>
+                    <path d="M16 7.5a5.6 5.6 0 0 0-5.6 5.6c0 4.1 5.6 10.9 5.6 10.9s5.6-6.8 5.6-10.9A5.6 5.6 0 0 0 16 7.5Z"
+                          fill="var(--on-accent)"/>
+                    <circle cx="16" cy="13.1" r="2.1" fill="var(--accent)"/>
+                </svg>
+                <span class="wordmark-text">LUCA <span>Assistant</span></span>
+            </a>
+
+            <button class="icon-button" id="sidebarClose" type="button"
+                    aria-label="Close sidebar" title="Close sidebar">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M9.5 4.5v15"/></svg>
+            </button>
+        </div>
+
+        <nav class="sidebar-actions" aria-label="Main">
+            <button class="nav-button" id="newChat" type="button">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h8"/><path d="M16.4 4.6a2 2 0 0 1 2.9 2.9L8 18.8l-4 1 1-4Z"/></svg>
+                New chat
+            </button>
+
+            <button class="nav-button" id="openTopics" type="button">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+                Browse all topics
+            </button>
+        </nav>
+
+        <div class="sidebar-scroll">
+
+            <section class="sidebar-group" aria-labelledby="chatsLabel">
+                <h2 class="sidebar-label" id="chatsLabel">Chats this session</h2>
+                <ul class="chat-list" id="chatList"></ul>
+                <p class="sidebar-empty" id="chatListEmpty">
+                    Your questions will show up here.
+                </p>
+            </section>
+
+            <section class="sidebar-group" aria-labelledby="resourcesLabel">
+                <h2 class="sidebar-label" id="resourcesLabel">Official resources</h2>
+                <ul class="resource-list" id="resourceList"></ul>
+            </section>
+
+        </div>
+
+        <div class="sidebar-foot">
+            <strong>Prototype.</strong> Not an official Census Bureau service.
+            Chats are kept only in this tab and are gone when you close it.
+        </div>
+
+    </aside>
+
+    <div class="scrim" id="scrim" hidden></div>
+
+    <!-- ================= MAIN ================= -->
+
+    <main class="main" id="main">
+
+        <header class="topbar">
+
+            <div class="topbar-left">
+                <button class="icon-button" id="sidebarOpen" type="button"
+                        aria-label="Open sidebar" title="Open sidebar">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M9.5 4.5v15"/></svg>
+                </button>
+
+                <button class="icon-button topbar-new" id="newChatTop" type="button"
+                        aria-label="New chat" title="New chat">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h8"/><path d="M16.4 4.6a2 2 0 0 1 2.9 2.9L8 18.8l-4 1 1-4Z"/></svg>
+                </button>
+
+                <span class="topbar-title" id="chatTitle">2030 LUCA</span>
+            </div>
+
+            <div class="topbar-right">
+                <button class="engine-pill" id="engineStatus" type="button"
+                        aria-haspopup="dialog" title="How answers work">
+                    <span class="engine-dot" aria-hidden="true"></span>
+                    <span id="engineStatusText">Starting…</span>
+                </button>
+
+                <button class="icon-button" id="themeToggle" type="button"
+                        aria-label="Switch between light and dark theme" title="Light / dark">
+                    <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg>
+                    <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>
+                </button>
+            </div>
+
+        </header>
+
+        <!-- Local assistant (default mode) -->
+
+        <div class="stage" id="stage" data-state="empty">
+
+            <div class="thread-scroll" id="threadScroll">
+
+                <section class="welcome" id="welcome">
+                    <h1>What do you need to know about <span class="nowrap">2030 LUCA?</span></h1>
+
+                    <p class="welcome-sub">
+                        Ask in your own words. Answers are taken from the Census Bureau’s
+                        published LUCA materials, and every answer shows where it came from.
+                    </p>
+                </section>
+
+                <section class="thread" id="thread" role="log"
+                         aria-label="Conversation" aria-live="polite"></section>
+
+            </div>
+
+            <div class="composer-dock" id="composerDock">
+
+                <form class="composer" id="composerForm">
+                    <label class="visually-hidden" for="composerInput">Ask a question about LUCA</label>
+
+                    <textarea id="composerInput" rows="1" maxlength="2000"
+                              placeholder="Ask about eligibility, address lists, the Geocoder, dates…"
+                              autocomplete="off"></textarea>
+
+                    <button class="send" id="sendButton" type="submit" disabled
+                            aria-label="Send question" title="Send">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5"/><path d="m6 11 6-6 6 6"/></svg>
+                    </button>
+                </form>
+
+                <p class="composer-note" id="composerNote">
+                    Don’t enter confidential Census records or personal information.
+                </p>
+
+                <div class="starters" id="starters" aria-label="Example questions"></div>
+
+                <div class="timeline" id="timeline" hidden></div>
+
+            </div>
+
+        </div>
+
+        <!-- Live Copilot Studio agent (only when CONFIG.mode === "copilot") -->
+
+        <section class="live" id="liveWorkspace" hidden>
+            <div class="webchat" id="webchat" role="region" aria-label="LUCA conversation"></div>
+            <p class="composer-note">
+                Check important details against the official documents.
+                Don’t submit confidential information.
+            </p>
+        </section>
+
+        <section class="connection" id="connectionPanel" aria-live="polite" hidden>
+            <h2 id="connectionTitle">Connecting…</h2>
+            <p id="connectionDescription"></p>
+            <button class="button" id="retryButton" type="button" hidden>Try again</button>
+        </section>
+
+    </main>
+
+</div>
+
+<!-- ================= TOPICS BROWSER ================= -->
+
+<dialog class="sheet" id="topicsDialog" aria-labelledby="topicsHeading">
+    <div class="sheet-head">
+        <h2 id="topicsHeading">Browse topics</h2>
+        <button class="icon-button" type="button" data-close-dialog aria-label="Close">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+    </div>
+
+    <div class="sheet-search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+        <input id="topicsFilter" type="search" placeholder="Filter topics"
+               aria-label="Filter topics" autocomplete="off">
+    </div>
+
+    <div class="sheet-body" id="topicsBody"></div>
+</dialog>
+
+<!-- ================= HOW ANSWERS WORK ================= -->
+
+<dialog class="sheet sheet-small" id="aboutDialog" aria-labelledby="aboutHeading">
+    <div class="sheet-head">
+        <h2 id="aboutHeading">How answers work</h2>
+        <button class="icon-button" type="button" data-close-dialog aria-label="Close">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+    </div>
+
+    <div class="sheet-body about-body">
+        <p class="about-state" id="aboutState"></p>
+
+        <ol class="about-steps">
+            <li>
+                <strong>Your question is matched by meaning.</strong>
+                A small language model running inside this browser tab compares what you
+                typed with the LUCA knowledge base. You don’t need the exact wording.
+            </li>
+            <li>
+                <strong>The answer is quoted, not invented.</strong>
+                The assistant shows the passage from the official material. It does not
+                write new text, so it cannot make up program rules.
+            </li>
+            <li>
+                <strong>If nothing fits, it says so.</strong>
+                Questions outside the LUCA materials get a “not covered” reply and a few
+                nearby topics instead of a guess.
+            </li>
+        </ol>
+
+        <p class="about-fine" id="aboutFine"></p>
+    </div>
+</dialog>
+
+<!-- Scripts are plain files (no build step) so the page also works when
+     opened straight from disk. Order matters: each file adds to window.LUCA. -->
+
+<script src="js/config.js"></script>
+<script src="data/knowledge-base.js"></script>
+<script src="data/kb-embeddings.js"></script>
+<script src="js/text.js"></script>
+<script src="js/lexical-search.js"></script>
+<script src="js/semantic-search.js"></script>
+<script src="js/answer-engine.js"></script>
+<script src="js/render.js"></script>
+<script src="js/copilot.js"></script>
+<script src="js/app.js"></script>
+
+</body>
+</html>

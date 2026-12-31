@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Evaluate the LUCA assistant</title>
+<link rel="stylesheet" href="../css/theme.css">
+<style>
+    body { max-width: 980px; margin: 40px auto; padding: 0 20px 60px; }
+    h1 { font-size: 24px; }
+    h2 { font-size: 17px; margin: 28px 0 8px; }
+    p { margin: 10px 0; color: var(--ink-soft); }
+    #status { padding: 12px 14px; border-radius: 10px; background: var(--accent-soft); color: var(--ink); }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { padding: 7px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+    th { font-size: 12.5px; color: var(--muted); font-weight: 600; }
+    td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .bad { color: var(--marker); font-weight: 600; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 14px; }
+    .card { padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+    .card b { display: block; font-size: 26px; }
+    .card span { font-size: 13px; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<h1>Evaluate the LUCA assistant</h1>
+
+<p>
+    Runs every question in <code>tools/eval-questions.js</code> through the same code the site uses and
+    reports how often the right topic comes back, and how often off-topic questions are correctly declined.
+    Re-run this after editing the knowledge base, the thresholds or the model.
+</p>
+
+<p id="status" role="status">Loading the language model…</p>
+
+<div id="report"></div>
+
+<script src="../js/config.js"></script>
+<script src="../data/knowledge-base.js"></script>
+<script src="../data/kb-embeddings.js"></script>
+<script src="../js/text.js"></script>
+<script src="../js/lexical-search.js"></script>
+<script src="../js/semantic-search.js"></script>
+<script src="../js/answer-engine.js"></script>
+<script src="eval-questions.js"></script>
+<script>
+(function () {
+
+    var status = document.getElementById("status");
+    var report = document.getElementById("report");
+    var limits = LUCA.CONFIG.thresholds;
+
+    function el(tag, text, className) {
+        var node = document.createElement(tag);
+        if (text !== undefined) { node.textContent = text; }
+        if (className) { node.className = className; }
+        return node;
+    }
+
+    function keywordOnly(question) {
+        var scores = LUCA.lexical.search(question).scores;
+        var best = 0;
+        for (var i = 1; i < scores.length; i++) { if (scores[i] > scores[best]) { best = i; } }
+        return { id: LUCA.KB.entries[best].id, score: scores[best] };
+    }
+
+    async function blended(question) {
+        var result = await LUCA.engine.scoreAll(question);
+        return { id: LUCA.KB.entries[result.order[0]].id, score: result.top };
+    }
+
+    function summarise(rows, answerAt, closestAt) {
+        var inScope = rows.filter(function (r) { return r.expected; });
+        var outScope = rows.filter(function (r) { return !r.expected; });
+
+        return {
+            questions: inScope.length,
+            rightTopic: inScope.filter(function (r) { return r.correct; }).length,
+            answeredRight: inScope.filter(function (r) { return r.correct && r.score >= closestAt; }).length,
+            answeredWrong: inScope.filter(function (r) { return !r.correct && r.score >= answerAt; }).length,
+            offTopic: outScope.length,
+            declined: outScope.filter(function (r) { return r.score < closestAt; }).length,
+            falseAnswers: outScope.filter(function (r) { return r.score >= answerAt; }).length
+        };
+    }
+
+    function card(value, label) {
+        var node = el("div", undefined, "card");
+        node.append(el("b", value), el("span", label));
+        return node;
+    }
+
+    function section(title, rows, answerAt, closestAt) {
+        var s = summarise(rows, answerAt, closestAt);
+        var cards = el("div", undefined, "cards");
+
+        cards.append(
+            card(s.rightTopic + " / " + s.questions, "right topic ranked first"),
+            card(s.answeredRight + " / " + s.questions, "right topic shown to the user"),
+            card(String(s.answeredWrong), "wrong topic shown confidently"),
+            card(s.declined + " / " + s.offTopic, "off-topic questions declined")
+        );
+
+        var table = el("table");
+        var head = el("tr");
+        ["Question", "Returned", "Expected", "Score"].forEach(function (h) { head.appendChild(el("th", h)); });
+        table.appendChild(head);
+
+        rows.filter(function (r) {
+            return r.expected ? (!r.correct || r.score < closestAt) : r.score >= closestAt;
+        }).forEach(function (r) {
+            var tr = el("tr");
+            tr.append(
+                el("td", r.question),
+                el("td", r.id, "bad"),
+                el("td", r.expected ? r.expected.join(", ") : "(decline)"),
+                el("td", r.score.toFixed(3), "num")
+            );
+            table.appendChild(tr);
+        });
+
+        report.append(el("h2", title), cards, el("h2", "Misses"), table);
+        return s;
+    }
+
+    async function run(useModel) {
+        var rows = [];
+        var item, i, found;
+
+        for (i = 0; i < LUCA_EVAL.inScope.length; i++) {
+            item = LUCA_EVAL.inScope[i];
+            found = useModel ? await blended(item[0]) : keywordOnly(item[0]);
+            rows.push({ question: item[0], expected: item[1], id: found.id, score: found.score,
+                        correct: item[1].indexOf(found.id) !== -1 });
+        }
+
+        for (i = 0; i < LUCA_EVAL.outOfScope.length; i++) {
+            found = useModel ? await blended(LUCA_EVAL.outOfScope[i]) : keywordOnly(LUCA_EVAL.outOfScope[i]);
+            rows.push({ question: LUCA_EVAL.outOfScope[i], expected: null, id: found.id, score: found.score });
+        }
+
+        return rows;
+    }
+
+    LUCA.engine.init();
+
+    var finished = false;
+
+    LUCA.semantic.onStatus(async function (state, detail) {
+        if (state === "loading") { status.textContent = detail; return; }
+        if (state === "off" && LUCA.CONFIG.model.enabled) { return; }   // not started yet
+        if (finished) { return; }
+        finished = true;
+
+        var output = {};
+        var keywordRows = await run(false);
+
+        if (state === "ready") {
+            var modelRows = await run(true);
+            output.model = section("With the language model (what visitors normally get)",
+                modelRows, limits.answer, limits.closest);
+            output.modelRows = modelRows;
+        }
+
+        output.keyword = section("Keyword matching only (fallback when the model cannot load)",
+            keywordRows, limits.keywordAnswer, limits.keywordClosest);
+        output.keywordRows = keywordRows;
+
+        status.textContent = state === "ready"
+            ? "Finished. " + LUCA_EVAL.inScope.length + " in-scope and " + LUCA_EVAL.outOfScope.length + " off-topic questions."
+            : "The language model could not load, so only keyword matching was tested.";
+
+        window.LUCA_EVAL_RESULT = output;
+    });
+
+    LUCA.semantic.init();
+
+})();
+</script>
+
+</body>
+</html>
