@@ -108,7 +108,8 @@
         }
 
         var weights = tokens.map(function (token) {
-            return index.idf.has(token) ? index.idf.get(token) : index.maxIdf;
+            /* A word the materials never use is a strong sign of a miss. */
+            return index.idf.has(token) ? index.idf.get(token) : 1.5 * index.maxIdf;
         });
 
         var queryWeight = weights.reduce(function (a, b) { return a + b; }, 0);
@@ -171,7 +172,17 @@
         return { scores: scores, tokens: tokens, known: known };
     }
 
+    /* The question with obvious typos replaced, for the language model. */
+    function correctSpelling(question) {
+        return String(question).replace(/[A-Za-z]{5,}/g, function (word) {
+            var lower = word.toLowerCase();
+            var fixed = fixTypo(lower);
+            return fixed === lower ? word : fixed;
+        });
+    }
+
     LUCA.lexical = {
+        correctSpelling: correctSpelling,
         build: build,
         search: search
     };

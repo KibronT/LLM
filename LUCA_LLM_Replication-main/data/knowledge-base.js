@@ -111,7 +111,10 @@
                 "Explain the Local Update of Census Addresses",
                 "What can governments do in LUCA?",
                 "Tell me about LUCA",
-                "Can we add or delete addresses on the census list?"
+                "Can we add or delete addresses on the census list?",
+                "Give me an overview of the program",
+                "Summarize LUCA in a few sentences",
+                "What is this program about?"
             ],
             a: "LUCA is an opportunity for governments to review the addresses that the Census Bureau will include in the Decennial Census of Population and Housing. It starts with a review of the Address Count Listing File by tabulation block and comparing the totals to the government’s address list to determine if there are discrepancies. Governments may find the address count meets expectations and no further review may be necessary.\n\n" +
                "Governments who agree to protect the confidentiality of the Census Address List can receive the addresses for their jurisdiction and have the option to:\n" +
@@ -134,7 +137,9 @@
                 "Which governments can join LUCA?",
                 "Can a township or a municipio participate?",
                 "Who gets the invitation?",
-                "Can a school district, nonprofit or private company participate?"
+                "Can a school district, nonprofit or private company participate?",
+                "Is Puerto Rico included?",
+                "Are states invited or only local governments?"
             ],
             a: "Eligible governments include:\n" +
                "- Federally recognized Tribal Nations with a reservation and/or off-reservation trust lands.\n" +
@@ -155,7 +160,9 @@
                 "How should we prepare?",
                 "What should my government be doing right now?",
                 "Steps to get started before LUCA begins",
-                "Where do I begin?"
+                "Where do I begin?",
+                "What should we do while we wait for LUCA to open?",
+                "How can we get a head start?"
             ],
             a: "- **READ** information on the [2030 LUCA Webpage](" + SOURCES.main.url + "). See what’s new for 2030 LUCA and review available resources.\n" +
                "- **PREPARE** an Address List. Many governments maintain address lists. If not, consider starting to identify residential living quarters. Consider publicly sharing parcel data and providing address information to the National Address Database (NAD).\n" +
@@ -186,7 +193,8 @@
                 "What counts as living quarters?",
                 "Should nonresidential structures be included?",
                 "What kinds of places belong in the address list?",
-                "Do stores, offices and warehouses go on the list?"
+                "Do stores, offices and warehouses go on the list?",
+                "Should shops, parking garages or other commercial buildings be listed?"
             ],
             a: "Access the Baseline 2030 Census Living Quarters Definitions and Code Lists here: [Baseline 2030 Census Living Quarters Definitions and Code Lists](" + LQ_DEFS + ").\n\n" +
                "Please include places where people live or could live in your government address list. Do not include nonresidential structures.\n\n" +
@@ -281,7 +289,8 @@
                 "Our address count is higher than the Census Bureau's",
                 "Why is the census count different from ours?",
                 "What causes discrepancies in address counts?",
-                "The numbers do not line up"
+                "The numbers do not line up",
+                "The Census Bureau shows fewer homes than our records do"
             ],
             a: "Differences in definitions or how an address is represented may contribute to a difference in counts.\n" +
                "- Check to ensure only residential addresses are included in government counts.\n" +
@@ -299,7 +308,10 @@
                 "Can the county or state do LUCA for us?",
                 "Can governments work together on LUCA?",
                 "We have no GIS staff or budget",
-                "Who can help us with our LUCA review?"
+                "Who can help us with our LUCA review?",
+                "Can a state or county participate on behalf of a smaller government?",
+                "Could a bigger government do the review for us?",
+                "We are short on people, where can we get help?"
             ],
             a: "- Local governments are encouraged to collaborate with larger governments, such as a county or state, and may not need to register separately for LUCA. The larger government would register and identify a LUCA Liaison and could add others as LUCA Reviewers.\n" +
                "- The Census Bureau encourages governments to collaborate on their LUCA review and submission process. A coordinated approach with overlapping governments reduces duplicative efforts. By combining resources and minimizing overlapping efforts, significant cost savings can be achieved.\n" +
@@ -316,7 +328,8 @@
                 "When are LUCA submissions accepted?",
                 "We found missing addresses, can we tell the Census Bureau now?",
                 "Are updates accepted during LUCA Prep?",
-                "What is the SAID program?"
+                "What is the SAID program?",
+                "Can we report new construction or a new subdivision before LUCA opens?"
             ],
             a: "LUCA Submissions are only accepted during the LUCA Review phase, which is from October 2027 through March 2028. The Census Bureau will NOT accept any updates to the Census Address List during LUCA Prep.\n\n" +
                "The Census Bureau uses a combination of proven methods and sources, cutting-edge continuous change detection, and the full array of Geographic Information System (GIS) tools and expertise to maintain the coverage and accuracy of the Census Address List. There may be some lag in reflecting new growth in the Census Address Count Listing Files. If there are concerns about the address coverage, please contact Geography Division at [geo.address.updates@census.gov](mailto:geo.address.updates@census.gov) to determine if local source files could be provided to support address maintenance activities.\n\n" +
@@ -331,7 +344,8 @@
                 "We did LUCA in 2020, do we have to do it again?",
                 "Is it worth participating again?",
                 "We already took part last time",
-                "What kinds of housing might be missing from the census list?"
+                "What kinds of housing might be missing from the census list?",
+                "We participated last decade, can we skip this one?"
             ],
             a: "Much can change between LUCA cycles. Participating in LUCA provides an opportunity for local governments to identify living quarters missing from the Census Address List. Missing living quarters can include housing units built since the 2020 Census, housing units not visible from the street, apartment units in larger structures, or other reasons. Consider conducting an address review if you can add value to the Census Address List.",
             src: [{ s: "faq", ref: "Question 13" }]
@@ -343,7 +357,8 @@
             alt: [
                 "LUCA doesn't start until 2027, why bother now?",
                 "Is it too early to start working on LUCA?",
-                "What is the benefit of preparing ahead of time?"
+                "What is the benefit of preparing ahead of time?",
+                "2027 is far away, why worry about it now?"
             ],
             a: "Although LUCA officially begins in 2027, local governments can lay essential groundwork now to ensure they are ready to participate fully when the time comes. That includes assessing your local GIS and data capacity, understanding which neighborhoods might need to be added or corrected in the Census Address List, and how governments may collaborate on their LUCA review and submission process. These early actions will make your actual LUCA review much more efficient and accurate.",
             src: [{ s: "faq", ref: "Question 14" }]
@@ -399,7 +414,10 @@
                 "Is LUCA mandatory?",
                 "Is LUCA voluntary?",
                 "What if our counts already match, do we still need to do LUCA?",
-                "Can we skip LUCA?"
+                "Can we skip LUCA?",
+                "Is participation optional?",
+                "Do we have to take part?",
+                "Are we obligated to do this?"
             ],
             a: "Participation in LUCA is not required. The Federal Register notice states: \"Participation in the LUCA program is voluntary.\"\n\n" +
                "A LUCA review starts with governments reviewing their Address Count Listing File (also referred to as block count list) by tabulation block and comparing the totals to their own address list to determine if any discrepancies exist. Governments may find the address count meets expectations and no further review may be necessary.",
@@ -414,7 +432,10 @@
                 "Why does LUCA matter?",
                 "How does LUCA affect federal funding?",
                 "What do we get out of participating?",
-                "Why is an accurate address list important?"
+                "Why is an accurate address list important?",
+                "What's in it for my community?",
+                "Is it worth our time?",
+                "Why does this matter for a small community?"
             ],
             a: "The 2030 LUCA page gives three reasons to participate:\n" +
                "- Support work to keep our address list updated.\n" +
@@ -463,6 +484,7 @@
                 "What is the legal basis for LUCA?",
                 "What is Public Law 103-430?",
                 "What is the Census Address List Improvement Act?",
+                "Which act of Congress set this up?",
                 "Who created the LUCA program?",
                 "When was LUCA established?"
             ],
@@ -502,7 +524,11 @@
                 "When is LUCA Prep?",
                 "When is the LUCA Review phase?",
                 "What are the phases of LUCA?",
-                "When does LUCA end?"
+                "When does LUCA end?",
+                "When does everything happen?",
+                "When is LUCA taking place?",
+                "What month does the review begin?",
+                "When does the review open and close?"
             ],
             a: "Starting now, governments can choose to begin preparing for LUCA.\n\n" +
                "- **May 2027 - August 2027: LUCA Invitation, Training, and Preparation to Participate in LUCA.** Governments receive materials about LUCA, are invited to set up accounts, and register. Governments conduct block level address count comparisons and have option to practice an address level review. Submissions will not be accepted at this time, but there will be opportunities for training and hands-on practice.\n" +
@@ -539,7 +565,9 @@
                 "Who receives the LUCA invitation email?",
                 "How will we be notified?",
                 "Will the invitation come by mail or email?",
-                "We haven't received an invitation"
+                "We haven't received an invitation",
+                "How will we find out when LUCA begins?",
+                "How do we hear that it is time to start?"
             ],
             a: "In May 2027, the Census Bureau will send Tribal Leaders and Highest Elected/Appointed Officials an email invitation to participate in LUCA. Copies of the invitation will be sent to 2020 LUCA contacts and key stakeholders for awareness and possible assistance in reaching appropriate contacts. The Census Bureau will email governments a second invitation in October 2027 at the start of LUCA Review.\n\n" +
                "Invitation emails will direct LUCA participants to the Census Bureau’s Geography Division Partner Portal (GDPP) and the LUCA webpage for more information on how to get started.",
@@ -600,7 +628,8 @@
                 "Is there money or a grant to help us participate?",
                 "Will we be paid or reimbursed?",
                 "How much does LUCA cost?",
-                "Is the software free?"
+                "Is the software free?",
+                "Does the Census Bureau pay governments to participate?"
             ],
             a: "Funding is not available from the Census Bureau but may be available from other sources. If your government lacks time or resources, the 2030 LUCA page suggests: \"Consider collaborations with your county, state, state data center, or regional planning agency.\"\n\n" +
                "The glossary describes GUPS Web as a free web-based Geographic Information System (GIS), and the LUCA Wizard as a free online application.",
@@ -614,7 +643,9 @@
                 "How many hours will LUCA take us?",
                 "How much work is LUCA?",
                 "What is the time commitment?",
-                "How big an effort is this for a small town?"
+                "How big an effort is this for a small town?",
+                "How many hours should we plan for?",
+                "How long will the review take us?"
             ],
             a: "The Census Bureau’s Federal Register notice estimates \"17.9 hours on average; will vary by population size of government.\" Its estimates by size of government are:\n" +
                "- Fewer than 6,000 addresses: 13.5 hours.\n" +
@@ -688,7 +719,10 @@
                 "What if the Census Bureau rejects our addresses?",
                 "Who handles appeals?",
                 "How long do we have to appeal?",
-                "Will we find out which addresses were accepted?"
+                "Will we find out which addresses were accepted?",
+                "What if our suggested addresses are not accepted?",
+                "What happens if you turn down our changes?",
+                "Can we dispute the results?"
             ],
             a: "**March 2029: Receive Feedback on LUCA Submissions and Option to Submit Appeals.** Governments receive address-level feedback on how their submissions are incorporated into the Census Address List. Governments must submit any appeals within 60 calendar days of receiving feedback to the Office of Management and Budget (OMB).\n\n" +
                "The Federal Register notice adds: \"The Census Bureau will not provide feedback on feature updates submitted within LUCA. The address list feedback includes detailed information about the results of the address updates submitted during LUCA Review and allows participating governments the option to appeal selected feedback results.\"\n\n" +
@@ -776,7 +810,9 @@
                 "Where are the user guides?",
                 "When will the LUCA overview guide be released?",
                 "Where can I find program documentation?",
-                "Will there be live question and answer sessions?"
+                "Will there be live question and answer sessions?",
+                "Are there videos or tutorials?",
+                "How can I learn how to do this?"
             ],
             a: "Details about LUCA participation will be available on the LUCA webpage starting in May 2027. This includes:\n" +
                "- A LUCA overview guide and other reference materials.\n" +
@@ -849,7 +885,8 @@
                 "How do I enter a basement apartment or garage conversion?",
                 "How do I record an in-law unit or granny flat?",
                 "What about units above stores?",
-                "How do I add a unit with no unit number?"
+                "How do I add a unit with no unit number?",
+                "How do I add a guest house, backyard cottage or mother-in-law suite?"
             ],
             a: "From the Participant Address List Template: \"A HHU is a housing unit that is not easily identifiable or locatable. HHU examples include units: converted in basements or attic spaces. recently added in a multi-unit building. above stores, restaurants, or other commercial buildings.\"\n\n" +
                "- For a hidden housing unit, enter `HHU` plus a sequential number in `COMPLETE_SUBADDRESS` (for example, \"101 Main St HHU1 77777\").\n" +
@@ -920,7 +957,9 @@
                 "Can we keep the census addresses for our own records?",
                 "Can I copy census addresses into our GIS?",
                 "Can we use Title 13 data for 911 or planning?",
-                "Can we use the census coordinates locally?"
+                "Can we use the census coordinates locally?",
+                "Can we load census addresses into our emergency dispatch system?",
+                "Are we allowed to merge the census list into local records?"
             ],
             a: "No. The LUCA glossary states: \"Title 13 materials, including addresses and latitude and longitude coordinates (structure points), cannot be used to create, update, or modify a local, state, or tribal government’s address list or database. They must be kept confidential, and the information used solely for suggesting improvements to the Census Address List and maps.\"",
             src: [{ s: "gloss", ref: "Confidentiality Agreement" }]
@@ -934,7 +973,9 @@
                 "How long can we keep the Census Address List?",
                 "What do we do with Title 13 data when we are done?",
                 "When does our access end?",
-                "What is the destruction form?"
+                "What is the destruction form?",
+                "What do we do with the data after LUCA ends?",
+                "What happens to the files when it is all over?"
             ],
             a: "**September 2029: Closeout.** The closeout phase marks the end of governments’ access to confidential LUCA materials. Each person with access to the Census Address List may retain the list and other 2030 LUCA materials until work on 2030 LUCA has concluded.\n\n" +
                "- For access via GUPS Web only, the Census Bureau will automatically conduct closeout activities, and no further action is needed.\n" +
@@ -953,7 +994,8 @@
                 "Is there a phone number?",
                 "How do I reach the Census Bureau about LUCA?",
                 "Who can I talk to for help?",
-                "I need support"
+                "I need support",
+                "Who do I email if I get stuck?"
             ],
             a: "If you have additional questions regarding 2030 LUCA, email [2030.LUCA@census.gov](mailto:2030.LUCA@census.gov).\n\n" +
                "If there are concerns about address coverage before LUCA begins, the FAQ says to contact Geography Division at [geo.address.updates@census.gov](mailto:geo.address.updates@census.gov) to determine if local source files could be provided to support address maintenance activities.\n\n" +

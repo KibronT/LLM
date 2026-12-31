@@ -66,7 +66,7 @@
 
     async function scoreAll(question) {
         var lexical = LUCA.lexical.search(question);
-        var semantic = await LUCA.semantic.search(question);
+        var semantic = await LUCA.semantic.search(LUCA.lexical.correctSpelling(question));
         var count = LUCA.KB.entries.length;
         var scores = new Float32Array(count);
 
@@ -74,8 +74,8 @@
             if (semantic) {
                 /* A match on the question wording counts fully; a match that
                    is only inside the answer text counts a little less. */
-                var meaning = Math.max(semantic.question[i], 0.9 * semantic.answer[i]);
-                scores[i] = Math.max(0.72 * meaning + 0.28 * lexical.scores[i], 0.85 * lexical.scores[i]);
+                var meaning = Math.max(semantic.question[i], 0.95 * semantic.answer[i]);
+                scores[i] = 0.7 * meaning + 0.3 * lexical.scores[i];
             } else {
                 scores[i] = lexical.scores[i];
             }

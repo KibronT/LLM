@@ -47,7 +47,7 @@ window.LUCA.CONFIG = {
     /* How sure the assistant must be. Tuned with tools/evaluate.html. */
     thresholds: {
         /* With the language model loaded (blend of meaning + keywords). */
-        answer: 0.52,
+        answer: 0.5,
         closest: 0.4,
 
         /* Keyword matching only. */
