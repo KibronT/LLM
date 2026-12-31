@@ -15,7 +15,7 @@
         "a an the and or but if then so of to in on at by for from with without into onto over under " +
         "is are was were be been being am do does did doing done have has had having will would shall " +
         "should can could may might must i me my mine we us our ours you your yours he she it its they " +
-        "them their this that these those there here what which who whom whose when where why how " +
+        "them their this that these those there here what which whom whose how " +
         "about as not no yes any some all each every either neither both more most much many few such " +
         "than too very just also only own same again once please tell know need want get got give " +
         "make let say said like thing things something anything way ok okay hi hello hey thanks thank " +
@@ -215,7 +215,7 @@
        knowledge base and model they were built from. */
     function fingerprint(passages, model) {
         var hash = 2166136261;
-        var input = [model.id, model.dtype, model.pooling].join("|") + "\n" +
+        var input = ["v2", model.id, model.dtype, model.pooling].join("|") + "\n" +
             passages.map(function (p) { return p.text; }).join("\n");
 
         for (var i = 0; i < input.length; i++) {

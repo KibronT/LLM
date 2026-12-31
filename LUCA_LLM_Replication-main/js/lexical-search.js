@@ -72,7 +72,7 @@
 
     /* Map a misspelled word onto the nearest word the materials use. */
     function fixTypo(word) {
-        if (word.length < 5 || /[\d_]/.test(word) || index.written.has(word) ||
+        if (word.length < 6 || /[\d_]/.test(word) || index.written.has(word) ||
             index.vocab.has(T.stem(word))) {
             return word;
         }
@@ -174,7 +174,7 @@
 
     /* The question with obvious typos replaced, for the language model. */
     function correctSpelling(question) {
-        return String(question).replace(/[A-Za-z]{5,}/g, function (word) {
+        return String(question).replace(/[A-Za-z]{6,}/g, function (word) {
             var lower = word.toLowerCase();
             var fixed = fixTypo(lower);
             return fixed === lower ? word : fixed;

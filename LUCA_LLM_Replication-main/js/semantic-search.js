@@ -101,9 +101,16 @@
         return library.pipeline("feature-extraction", model.id, { dtype: model.dtype });
     }
 
+    /* The model was never taught the word "LUCA", and an unknown word
+       drags every sentence containing it towards every other one. Both
+       questions and passages get the same neutral wording instead. */
+    function neutral(text) {
+        return text.replace(/\b(?:the )?(?:2030 )?LUCA\b(?! (?:Liaison|Reviewer|Response|Review|Prep|Wizard|Geocoder|Submission|Closeout))/gi, "the program");
+    }
+
     async function embed(texts) {
         var model = LUCA.CONFIG.model;
-        var output = await state.extractor(texts, { pooling: model.pooling, normalize: true });
+        var output = await state.extractor(texts.map(neutral), { pooling: model.pooling, normalize: true });
         state.dims = output.dims[output.dims.length - 1];
         return output.data;
     }
