@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>LUCA Assistant: Model and Training Cheat Sheet</title>
+<style>
+    @page { size: Letter; margin: 0.62in 0.62in 0.7in; }
+
+    :root {
+        --ink: #16201c; --soft: #46524d; --muted: #66726d; --line: #d5dcd7;
+        --accent: #0b6b5d; --tint: #e6f2ee; --warn: #b9491f; --warn-tint: #fbeee8; --zebra: #f5f7f5;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+        margin: 0; color: var(--ink);
+        font: 9.4pt/1.42 -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        -webkit-print-color-adjust: exact; print-color-adjust: exact;
+    }
+
+    h1 { margin: 0; font-size: 23pt; line-height: 1.1; letter-spacing: -0.02em; }
+    h2 { margin: 20pt 0 6pt; padding-top: 7pt; border-top: 2pt solid var(--accent);
+         font-size: 13.5pt; letter-spacing: -0.01em; break-after: avoid; }
+    h3 { margin: 11pt 0 3pt; font-size: 10.4pt; break-after: avoid; }
+    p { margin: 0 0 6pt; }
+    ul, ol { margin: 0 0 6pt; padding-left: 15pt; }
+    li { margin-bottom: 2.4pt; }
+    a { color: var(--accent); text-decoration: none; }
+    code { font: 8.4pt ui-monospace, "SF Mono", Menlo, Consolas, monospace; background: var(--zebra);
+           padding: 0.5pt 2.5pt; border-radius: 2pt; }
+    pre { margin: 4pt 0 8pt; padding: 7pt 9pt; background: #10201b; color: #e3efea; border-radius: 4pt;
+          font: 7.9pt/1.45 ui-monospace, "SF Mono", Menlo, Consolas, monospace; white-space: pre-wrap;
+          break-inside: avoid; }
+
+    .sub { margin: 5pt 0 0; font-size: 11pt; color: var(--soft); }
+    .meta { margin: 4pt 0 12pt; font-size: 8.4pt; color: var(--muted); }
+
+    table { width: 100%; margin: 4pt 0 8pt; border-collapse: collapse; font-size: 8.4pt; line-height: 1.34; }
+    th { padding: 4pt 5pt; background: var(--accent); color: #fff; font-weight: 600; text-align: left;
+         vertical-align: bottom; }
+    td { padding: 3.6pt 5pt; border-bottom: 0.6pt solid var(--line); vertical-align: top; }
+    tr:nth-child(even) td { background: var(--zebra); }
+    tr { break-inside: avoid; }
+    td.n, th.n { text-align: right; white-space: nowrap; }
+    td code { font-size: 7.7pt; background: none; padding: 0; }
+
+    .box { margin: 6pt 0 9pt; padding: 8pt 11pt; border-left: 3pt solid var(--accent);
+           background: var(--tint); break-inside: avoid; }
+    .box.warn { border-color: var(--warn); background: var(--warn-tint); }
+    .box p:last-child, .box ul:last-child, .box ol:last-child { margin-bottom: 0; }
+    .box b.t { display: block; margin-bottom: 2pt; font-size: 9.9pt; }
+
+    .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12pt; }
+    .cols3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 9pt; }
+    .card { padding: 8pt 10pt; border: 0.8pt solid var(--line); border-radius: 5pt; break-inside: avoid; }
+    .card b.t { display: block; margin-bottom: 3pt; font-size: 9.9pt; color: var(--accent); }
+    .card p:last-child, .card ul:last-child { margin-bottom: 0; }
+
+    .flow { display: flex; align-items: stretch; gap: 0; margin: 7pt 0 9pt; break-inside: avoid; }
+    .flow div { flex: 1; padding: 6pt 7pt; border: 0.8pt solid var(--accent); background: #fff;
+                font-size: 8.2pt; line-height: 1.3; }
+    .flow div + div { border-left: 0; }
+    .flow div:first-child { border-radius: 5pt 0 0 5pt; }
+    .flow div:last-child { border-radius: 0 5pt 5pt 0; }
+    .flow b { display: block; color: var(--accent); font-size: 8.8pt; }
+
+    .pick { color: var(--accent); font-weight: 700; }
+    .no { color: var(--warn); font-weight: 700; }
+    .small { font-size: 8pt; color: var(--muted); }
+    .break { break-before: page; }
+</style>
+</head>
+<body>
+
+<h1>LUCA Assistant: Model and Training Cheat Sheet</h1>
+<p class="sub">Which models to use, how to make them answer from the LUCA guides, and how to do it on Azure.</p>
+<p class="meta">Prepared 31 December 2026. Prices are public list prices on that date (Azure Retail Prices API, commercial
+East US 2 unless marked Gov) and will drift. Model line-ups change monthly: re-check before committing budget.</p>
+
+<div class="box">
+    <b class="t">The short answer</b>
+    <ol>
+        <li><b>Do not train a model on the guides. Retrieve from them.</b> For a FAQ plus two 70-page guides, the
+            right design is retrieval-augmented generation (RAG): store the documents, find the relevant passage for each
+            question, and have a chat model write the answer from that passage with a citation. Microsoft, OpenAI and
+            Anthropic all give this same advice for this size and kind of job.</li>
+        <li><b>Azure Blob Storage does not train anything.</b> It is a folder in the cloud. On Azure the pipeline is
+            <b>Blob Storage &rarr; Foundry IQ (formerly Azure AI Search) &rarr; a chat model in Microsoft Foundry</b>.
+            That pipeline is what people usually mean by "training it on our documents".</li>
+        <li><b>BERT cannot be the chatbot.</b> BERT-family models read text; they do not write it. Their job in this
+            project is the <i>search</i> half: turning questions and passages into vectors (embeddings) and re-ranking
+            results. The demo site already uses one (MiniLM) for exactly that.</li>
+        <li><b>Your corpus is small enough to skip search entirely.</b> About 150 pages is roughly 75,000 to 100,000
+            tokens, which fits inside one prompt on most current models. With prompt caching that costs well under a
+            cent per question. This is the fastest route to a high-quality pilot.</li>
+        <li><b>First find out which Azure you have:</b> commercial Azure, Azure Government, or a GCC tenant. Model
+            choice, features and even fine-tuning availability differ a lot between them (Section 4).</li>
+    </ol>
+</div>
+
+<h2>1. Three ways to make a model "know" your documents</h2>
+
+<table>
+    <tr>
+        <th style="width:15%">Approach</th><th style="width:27%">How it works</th><th style="width:20%">Good at</th>
+        <th style="width:20%">Weak at</th><th style="width:18%">Verdict for LUCA</th>
+    </tr>
+    <tr>
+        <td><b>A. Whole corpus in the prompt</b> (with prompt caching)</td>
+        <td>Every question is sent with the full text of the FAQ and both guides. Caching makes the repeated text cheap.</td>
+        <td>Best answer quality at this size. Nothing to index. Model sees every page, so it can combine sections.</td>
+        <td>Stops working when the corpus outgrows the context window. Cache expires in minutes to an hour, so quiet
+            periods pay the full rate.</td>
+        <td><span class="pick">Best for the pilot.</span> Simple, accurate, pennies per day.</td>
+    </tr>
+    <tr>
+        <td><b>B. RAG</b> (retrieve, then generate)</td>
+        <td>Documents are split into chunks and embedded once. Each question retrieves the top chunks; the chat model
+            answers from only those, with citations.</td>
+        <td>Scales to any corpus. Page-level citations. Update a guide by re-indexing, no retraining. Audit trail of
+            what was retrieved.</td>
+        <td>More moving parts. A missed retrieval means a missed answer. A search service has a monthly floor cost.</td>
+        <td><span class="pick">Best for production</span> and the standard Azure pattern.</td>
+    </tr>
+    <tr>
+        <td><b>C. Fine-tuning</b> (actual training)</td>
+        <td>You supply hundreds of example question/answer pairs; the model's weights are adjusted.</td>
+        <td>Tone, format, consistent style, teaching a small model a narrow skill.</td>
+        <td>Does <b>not</b> reliably memorise facts, cannot cite sources, must be retrained whenever a guide changes,
+            and on Azure a fine-tuned GPT deployment bills about $1.70 an hour whether used or not.</td>
+        <td><span class="no">Not for facts.</span> Optional later, for the search model only (Section 8).</td>
+    </tr>
+</table>
+
+<p class="small">Sources: Anthropic, "Contextual Retrieval" (knowledge bases under about 200,000 tokens can go straight in the
+prompt); OpenAI, "Optimizing LLM accuracy"; Microsoft Learn, "Customizing LLMs" and the Foundry fine-tuning overview
+("doesn't replace retrieval for current information").</p>
+
+<h2>2. Recommended path</h2>
+
+<div class="cols3">
+    <div class="card">
+        <b class="t">Now: the demo (done)</b>
+        <p>Runs entirely in the browser. A 23 MB BERT-family embedding model matches the question to
+        62 hand-checked passages and shows the official text with its source. No server, no account, no cost.</p>
+        <p><b>Limit:</b> it quotes, it does not compose. It knows the FAQ and the public web page, not the two guides.</p>
+    </div>
+    <div class="card">
+        <b class="t">Next: pilot with the guides</b>
+        <p>Put the FAQ and both guides in the prompt of a hosted chat model (Approach A), with a strict
+        "answer only from these documents and cite the section" instruction. A day or two of work behind a small
+        server endpoint.</p>
+        <p><b>Cost:</b> roughly $1 to $30 a month at demo volumes.</p>
+    </div>
+    <div class="card">
+        <b class="t">Then: production</b>
+        <p>Blob Storage &rarr; Foundry IQ knowledge base &rarr; Foundry agent (Approach B), or keep Copilot Studio as
+        the front end and point it at the same index. Add an evaluation set before launch.</p>
+        <p><b>Cost:</b> about $75 a month for search plus cents for the model.</p>
+    </div>
+</div>
+
+<h2>3. Building it on Azure</h2>
+
+<h3>What things are called now</h3>
+<table>
+    <tr><th style="width:30%">You may know it as</th><th style="width:30%">Current name (late 2026)</th><th>Note</th></tr>
+    <tr><td>Azure AI Studio / Azure AI Foundry</td><td><b>Microsoft Foundry</b> (ai.azure.com)</td><td>The portal where models and agents live.</td></tr>
+    <tr><td>Azure AI Search / Cognitive Search</td><td><b>Foundry IQ (Azure AI Search)</b></td><td>The retrieval engine. "Knowledge sources" and "knowledge bases" are its RAG features.</td></tr>
+    <tr><td>Azure OpenAI Service</td><td>Azure OpenAI in Foundry Models</td><td>GPT models, billed per token.</td></tr>
+    <tr><td>Azure OpenAI "On Your Data"</td><td class="no">Retired 14 October 2026</td><td>Old tutorials that use it no longer work. Replaced by a Foundry IQ knowledge base plus Foundry Agent Service.</td></tr>
+</table>
+
+<h3>The pipeline</h3>
+<div class="flow">
+    <div><b>1. Blob Storage</b>Upload the FAQ and both guide PDFs to a container. Costs under a cent a month.</div>
+    <div><b>2. Knowledge source</b>"Azure blob (Indexed)" in Foundry IQ. It creates the chunking, embedding, index and indexer for you.</div>
+    <div><b>3. Knowledge base</b>Adds a chat model that plans the search, re-ranks results and writes a cited answer.</div>
+    <div><b>4. Agent or API</b>Expose it as a Foundry agent, or call the knowledge base from your own small backend.</div>
+    <div><b>5. Your website</b>The LUCA page calls that backend. Never put keys in the browser.</div>
+</div>
+
+<h3>Click path (commercial Azure)</h3>
+<ol>
+    <li>Create three resources in one region: a <b>Storage account</b>, a <b>Foundry IQ (AI Search)</b> service on the
+        <b>Basic</b> tier, and a <b>Foundry project</b>.</li>
+    <li>In Foundry, deploy an embedding model (<code>text-embedding-3-large</code>) and a chat model
+        (<code>gpt-5-mini</code> is the cheap portal-supported choice).</li>
+    <li>Give the search service's managed identity <i>Storage Blob Data Contributor</i> on the storage account and
+        <i>Cognitive Services User</i> on the Foundry resource. Give yourself the three Search roles
+        (Service Contributor, Index Data Contributor, Index Data Reader).</li>
+    <li>Search service &rarr; Agentic retrieval &rarr; Knowledge sources &rarr; Add &rarr; <b>Azure blob (Indexed)</b>
+        &rarr; choose the container and the embedding deployment.</li>
+    <li>Knowledge bases &rarr; Add &rarr; choose the chat model and the knowledge source. Test in the built-in playground.</li>
+    <li>Foundry portal &rarr; Build &rarr; Knowledge &rarr; connect the knowledge base &rarr; Agents &rarr; attach it.</li>
+</ol>
+<p class="small">Quickstart: learn.microsoft.com/azure/search/get-started-portal-agentic-retrieval &middot; Blob knowledge source:
+learn.microsoft.com/azure/search/agentic-knowledge-source-how-to-blob &middot; Reference app with a web front end:
+github.com/Azure-Samples/azure-search-openai-demo</p>
+
+<div class="cols">
+    <div class="card">
+        <b class="t">Lighter options on Azure</b>
+        <ul>
+            <li><b>File Search tool</b> in Foundry Agent Service: upload the PDFs to a managed vector store, no Blob or
+                search service to run. Defaults: 800-token chunks, 400 overlap, 20 chunks per answer.</li>
+            <li><b>File knowledge source</b>: upload files straight into Foundry IQ (Foundry portal only; parts in preview).</li>
+            <li><b>Whole corpus in the prompt</b> with a Foundry chat model and prompt caching. No search service at all.</li>
+        </ul>
+    </div>
+    <div class="card">
+        <b class="t">What it costs</b>
+        <ul>
+            <li>Blob Storage, a few MB: under $0.01 a month.</li>
+            <li>Embedding 150 pages once: about one cent.</li>
+            <li>Foundry IQ <b>Basic</b>: $0.101 an hour, about <b>$74 a month</b>. This is the real cost.</li>
+            <li>Free tier exists (50 MB) but caps text at 256,000 characters per file; a 70-page guide is close to that, so split the PDFs or use Basic.</li>
+            <li>Chat model: fractions of a cent per question (next table).</li>
+            <li>Document Intelligence Layout, if the guides are heavy on tables and screenshots: about $1.50 once for 150 pages.</li>
+        </ul>
+    </div>
+</div>
+
+<h3 class="break">Chat models on Azure: which to pick</h3>
+<table>
+    <tr>
+        <th style="width:19%">Model</th><th class="n">Input $/1M</th><th class="n">Cached $/1M</th><th class="n">Output $/1M</th>
+        <th style="width:14%">Context</th><th>Use it for</th>
+    </tr>
+    <tr><td><b>gpt-5-mini</b></td><td class="n">0.25</td><td class="n">0.025</td><td class="n">2.00</td><td>400K</td>
+        <td><span class="pick">Default pick</span> on commercial Azure. Supported by the portal knowledge-base wizard.</td></tr>
+    <tr><td>gpt-5-nano</td><td class="n">0.05</td><td class="n">0.005</td><td class="n">0.40</td><td>400K</td><td>Cheapest. Fine for simple lookups; test grounding carefully.</td></tr>
+    <tr><td><b>gpt-5.6-luna</b></td><td class="n">0.20</td><td class="n">0.02</td><td class="n">1.20</td><td>1.05M</td>
+        <td><span class="pick">Default pick in Azure Government</span> (Gov Data Zone price: $0.275 / $1.65).</td></tr>
+    <tr><td>gpt-6-luna</td><td class="n">0.10</td><td class="n">0.01</td><td class="n">0.50</td><td>1.05M</td><td>Newest small tier. Commercial only; knowledge bases need a preview API for GPT-6.</td></tr>
+    <tr><td>gpt-4.1-mini</td><td class="n">0.40</td><td class="n">0.10</td><td class="n">1.60</td><td>300K (128K Gov)</td><td>Older but the main model that still supports fine-tuning. Available in Gov.</td></tr>
+    <tr><td>gpt-5.6-terra</td><td class="n">2.00</td><td class="n">0.20</td><td class="n">12.00</td><td>1.05M</td><td>Step up if the small models misread tables or multi-step procedures.</td></tr>
+    <tr><td>Claude Haiku 5.5</td><td class="n">0.10</td><td class="n">0.01</td><td class="n">0.50</td><td>1M</td><td>In Foundry as a partner model (Azure Marketplace billing, commercial only). Has built-in citations for PDFs. Rates are 5&times; above 100K tokens.</td></tr>
+    <tr><td>Phi-4-mini</td><td class="n">0.075</td><td class="n">n/a</td><td class="n">0.30</td><td>128K</td><td>Microsoft's small open model. Cheap, weaker at staying grounded.</td></tr>
+</table>
+
+<h3>Approximate cost per question</h3>
+<table>
+    <tr><th style="width:34%">Design</th><th class="n">Cache warm</th><th class="n">Cache cold</th><th>Notes</th></tr>
+    <tr><td>Whole corpus in prompt, gpt-6-luna</td><td class="n">$0.0013</td><td class="n">$0.013</td><td rowspan="4">Assumes 100K tokens of documents and a 500-token answer. A quiet site mostly pays the cold rate. No monthly floor.</td></tr>
+    <tr><td>Whole corpus in prompt, gpt-5.6-luna</td><td class="n">$0.003</td><td class="n">$0.025</td></tr>
+    <tr><td>Whole corpus in prompt, gpt-5-mini</td><td class="n">$0.0035</td><td class="n">$0.026</td></tr>
+    <tr><td>Whole corpus in prompt, Claude Haiku 5.5</td><td class="n">$0.001</td><td class="n">$0.012</td></tr>
+    <tr><td>RAG, 5K retrieved tokens, gpt-5-mini</td><td class="n" colspan="2">about $0.002</td><td>Plus about $74 a month for the Basic search service.</td></tr>
+    <tr><td>Copilot Studio generative answer</td><td class="n" colspan="2">about $0.02</td><td>2 credits at $0.01. With a reasoning model: $1.40 to $4.60 per message.</td></tr>
+</table>
+
+<h3>Embedding models on Azure</h3>
+<table>
+    <tr><th style="width:26%">Model</th><th class="n">$/1M tokens</th><th class="n">Dimensions</th><th>Note</th></tr>
+    <tr><td><b>text-embedding-3-large</b></td><td class="n">0.13</td><td class="n">3,072</td><td><span class="pick">Pick this.</span> Also in Azure Government.</td></tr>
+    <tr><td>text-embedding-3-small</td><td class="n">0.02</td><td class="n">1,536</td><td>Fine too. At this corpus size the price difference is a fraction of a cent.</td></tr>
+    <tr><td>Cohere Embed V5 Pro / Fast</td><td class="n">0.12 / 0.08</td><td class="n">up to 2,048</td><td>Commercial only. Cohere Rerank V5 is also sold ($0.05 / $0.02).</td></tr>
+</table>
+
+<h2>4. Azure Government and GCC: check this first</h2>
+
+<div class="box warn">
+    <b class="t">The commercial quickstarts will not match what you see in a Government tenant.</b>
+    <p>Azure OpenAI, AI Search, Azure Machine Learning and Copilot Studio are all FedRAMP High in both commercial Azure
+    and Azure Government, but the feature sets differ. Ask your cloud team which one your subscription is in.</p>
+</div>
+
+<table>
+    <tr><th style="width:24%">Item</th><th style="width:36%">Azure Government (usgovvirginia, usgovarizona)</th><th>Compared with commercial</th></tr>
+    <tr><td>Chat models</td><td>gpt-6.2-sol, gpt-5.6-sol / terra / luna, gpt-5.1, gpt-4.1, gpt-4.1-mini, o3-mini, gpt-4o</td><td>No gpt-5-mini or nano, no gpt-6-luna, no Claude or other partner models.</td></tr>
+    <tr><td>Embeddings</td><td>text-embedding-3-small / large (regional deployments in Arizona only)</td><td>Same models.</td></tr>
+    <tr><td>Foundry IQ / AI Search</td><td>Agentic retrieval, enrichment and semantic ranker in Virginia and Arizona. Basic $0.126/hr.</td><td>No Serverless tier, no query rewrite.</td></tr>
+    <tr><td>Agent Service</td><td>Prompt agents, File Search, Foundry IQ, functions, publishing</td><td>No web search, SharePoint or Bing grounding. Preview features may lack FedRAMP coverage.</td></tr>
+    <tr><td>Foundry Evaluations</td><td class="no">Not available</td><td>Use an open-source tool instead (Section 9).</td></tr>
+    <tr><td>Fine-tuning</td><td class="no">No Gov regions listed</td><td>Treat as unavailable; confirm with Microsoft.</td></tr>
+    <tr><td>Portal wizard</td><td>Supports only gpt-4o among the Gov models</td><td>Build the knowledge base in the Foundry portal (ai.azure.us) or by SDK instead.</td></tr>
+    <tr><td>Copilot Studio in GCC</td><td>Generative answers yes; Azure AI Search as a knowledge source yes (key auth)</td><td>Hosts end in <code>.api.powerva.microsoft.us</code>. In GCC High, AI Search knowledge is not available.</td></tr>
+</table>
+
+<h2>5. The Copilot Studio route (what the old page was wired for)</h2>
+
+<div class="cols">
+    <div class="card">
+        <b class="t">Why you might keep it</b>
+        <ul>
+            <li>No code: upload the FAQ and guides as knowledge and publish.</li>
+            <li>The Direct Line connection is already built. Set <code>mode: "copilot"</code> and the token endpoint in
+                <code>js/config.js</code>.</li>
+            <li>Works in GCC, and can use an Azure AI Search index as its knowledge.</li>
+        </ul>
+    </div>
+    <div class="card">
+        <b class="t">Why you might not</b>
+        <ul>
+            <li>Uploaded files give document-level citations only, not page-level.</li>
+            <li>Little control over chunking, retrieval or the prompt.</li>
+            <li>Billed in credits: $200 per 25,000-credit pack or $0.01 each; a generative answer is 2 credits.
+                That is 10 to 100 times raw token cost. A 25% pack price rise from January 2027 has been reported in
+                the press; Microsoft's pages did not yet show it.</li>
+            <li>File-based knowledge may require users to sign in.</li>
+        </ul>
+    </div>
+</div>
+
+<h2 class="break">6. BERT and its family: what each one is for</h2>
+
+<p><b>BERT</b> (Google, 2018) is an <i>encoder</i>: it reads a passage and produces numbers that capture its meaning. It
+cannot write a sentence. Everything in the family is used in one of three ways, and only the first matters much here.</p>
+
+<table>
+    <tr><th style="width:18%">Job</th><th style="width:36%">What it does</th><th style="width:22%">Used in a LUCA assistant?</th><th>See</th></tr>
+    <tr><td><b>Embedding model</b></td><td>Turns a question or passage into one vector, so similar meanings land near each other. This is how "my town" finds "incorporated places".</td><td><span class="pick">Yes, always.</span> The retrieval step.</td><td>Section 7</td></tr>
+    <tr><td><b>Reranker</b></td><td>Reads the question and one candidate passage together and scores the fit. Slower, more accurate.</td><td>Yes, once the 70-page guides are indexed.</td><td>Section 7</td></tr>
+    <tr><td><b>Extractive QA</b></td><td>Highlights the few words inside a passage that answer the question ("March 31, 2028").</td><td>Rarely. Good for dates and names, poor for procedures.</td><td>Below</td></tr>
+</table>
+
+<h3>The base models (backbones you fine-tune from)</h3>
+<table>
+    <tr><th style="width:27%">Model (Hugging Face id)</th><th style="width:9%">Year</th><th class="n">Params</th><th class="n">Max tokens</th><th style="width:10%">Licence</th><th>When to pick it</th></tr>
+    <tr><td><code>google-bert/bert-base-uncased</code></td><td>2018</td><td class="n">110M</td><td class="n">512</td><td>Apache-2.0</td><td>Learning and tutorials. Superseded for real work.</td></tr>
+    <tr><td><code>distilbert/distilbert-base-uncased</code></td><td>2019</td><td class="n">67M</td><td class="n">512</td><td>Apache-2.0</td><td>Fast CPU classifier or QA at most of BERT's quality.</td></tr>
+    <tr><td><code>FacebookAI/roberta-base</code> / <code>-large</code></td><td>2019</td><td class="n">125M / 355M</td><td class="n">512</td><td>MIT</td><td>Strong classic default; most popular QA models are built on it.</td></tr>
+    <tr><td><code>albert/albert-base-v2</code></td><td>2019</td><td class="n">12M</td><td class="n">512</td><td>Apache-2.0</td><td>Tiny on disk, but not faster. Rarely the right choice.</td></tr>
+    <tr><td><code>google/electra-small-discriminator</code></td><td>2020</td><td class="n">14M</td><td class="n">512</td><td>Apache-2.0</td><td>Good quality for a very small model.</td></tr>
+    <tr><td><code>microsoft/MiniLM-L12-H384-uncased</code></td><td>2020</td><td class="n">33M</td><td class="n">512</td><td>MIT</td><td><span class="pick">Best quality per megabyte.</span> Backbone of all-MiniLM, bge-small, e5-small.</td></tr>
+    <tr><td><code>microsoft/deberta-v3-base</code> / <code>-large</code></td><td>2021</td><td class="n">184M / 434M</td><td class="n">512</td><td>MIT</td><td>Most accurate of the classic generation for QA and classification.</td></tr>
+    <tr><td><code>answerdotai/ModernBERT-base</code> / <code>-large</code></td><td>2024</td><td class="n">150M / 396M</td><td class="n">8,192</td><td>Apache-2.0</td><td><span class="pick">Best current English backbone.</span> Long inputs suit guide sections. Nothing newer has displaced it.</td></tr>
+    <tr><td><code>jhu-clsp/mmBERT-base</code></td><td>2025</td><td class="n">~307M</td><td class="n">8,192</td><td>MIT</td><td>Multilingual ModernBERT. Pick it if Spanish support is needed later.</td></tr>
+    <tr><td><code>jhu-clsp/ettin-encoder-17m</code> to <code>-150m</code></td><td>2025</td><td class="n">17M to 150M</td><td class="n">8,192</td><td>MIT</td><td>ModernBERT design in six sizes; the smallest is 17 MB quantized.</td></tr>
+</table>
+<p class="small">Avoid for government use: TinyBERT (no licence declared on Hugging Face). Parameter counts for the older models are
+from published papers; sizes for 2024 and later were read from Hugging Face on 31 Dec 2026.</p>
+
+<h3>Ready-made extractive QA models (answer = a highlighted span)</h3>
+<table>
+    <tr><th style="width:42%">Model</th><th class="n">Size</th><th style="width:22%">SQuAD 2.0 F1</th><th>Note</th></tr>
+    <tr><td><code>deepset/roberta-base-squad2</code></td><td class="n">496 MB</td><td>about 83</td><td>The most used. Can say "no answer". CC-BY-4.0.</td></tr>
+    <tr><td><code>deepset/tinyroberta-squad2</code></td><td class="n">326 MB</td><td>82.0</td><td>About twice as fast.</td></tr>
+    <tr><td><code>deepset/deberta-v3-base-squad2</code></td><td class="n">735 MB</td><td>87.4</td><td>Best accuracy at a reasonable size.</td></tr>
+    <tr><td><code>distilbert/distilbert-base-cased-distilled-squad</code></td><td class="n">261 MB (66 MB in-browser)</td><td>SQuAD 1.1 only</td><td>Runs in the browser. Cannot say "no answer", so it always guesses.</td></tr>
+</table>
+
+<h2>7. Embedding models and rerankers</h2>
+
+<h3>Open embedding models you can run yourself</h3>
+<table>
+    <tr><th style="width:36%">Model</th><th class="n">Dims</th><th class="n">Params</th><th class="n">Max tokens</th><th style="width:10%">Licence</th><th>Note</th></tr>
+    <tr><td><code>sentence-transformers/all-MiniLM-L6-v2</code></td><td class="n">384</td><td class="n">23M</td><td class="n">256</td><td>Apache-2.0</td><td><span class="pick">In the demo.</span> 23 MB in-browser. Old but dependable for short questions.</td></tr>
+    <tr><td><code>BAAI/bge-small-en-v1.5</code></td><td class="n">384</td><td class="n">33M</td><td class="n">512</td><td>MIT</td><td>34 MB in-browser. Needs a query prefix. Tested here: no gain over MiniLM on the FAQ.</td></tr>
+    <tr><td><code>thenlper/gte-small</code></td><td class="n">384</td><td class="n">33M</td><td class="n">512</td><td>MIT</td><td>Tested here: clearly worse than MiniLM on this content.</td></tr>
+    <tr><td><code>ibm-granite/granite-embedding-small-english-r2</code></td><td class="n">384</td><td class="n">48M</td><td class="n">8,192</td><td>Apache-2.0</td><td><span class="pick">Best small model for long guide chunks.</span> 52 MB in-browser.</td></tr>
+    <tr><td><code>Alibaba-NLP/gte-modernbert-base</code></td><td class="n">768</td><td class="n">149M</td><td class="n">8,192</td><td>Apache-2.0</td><td><span class="pick">Good server default.</span> Easy to fine-tune, no special prompts.</td></tr>
+    <tr><td><code>ibm-granite/granite-embedding-english-r2</code></td><td class="n">768</td><td class="n">149M</td><td class="n">8,192</td><td>Apache-2.0</td><td>Comparable alternative from IBM.</td></tr>
+    <tr><td><code>nomic-ai/nomic-embed-text-v1.5</code></td><td class="n">768</td><td class="n">137M</td><td class="n">8,192</td><td>Apache-2.0</td><td>Popular with Ollama. Needs "search_query:" style prefixes.</td></tr>
+    <tr><td><code>BAAI/bge-m3</code></td><td class="n">1,024</td><td class="n">568M</td><td class="n">8,192</td><td>MIT</td><td>Multilingual workhorse; dense and keyword vectors from one model.</td></tr>
+    <tr><td><code>google/embeddinggemma-2</code></td><td class="n">768</td><td class="n">270M text</td><td class="n">8,192</td><td>Apache-2.0</td><td>Strong 2026 model; a step up in quality, needs more memory.</td></tr>
+    <tr><td><code>Qwen/Qwen3-Embedding-0.6B</code> / <code>-8B</code></td><td class="n">1,024+</td><td class="n">0.6B / 7.6B</td><td class="n">32K</td><td>Apache-2.0</td><td>Top open quality; the 8B needs a GPU.</td></tr>
+</table>
+<p class="small">Licence caution: Jina embeddings v3 and v5 are CC-BY-NC (non-commercial). Hosted alternatives outside Azure: Voyage
+voyage-4 ($0.06/1M), Google gemini-embedding-2 ($0.20/1M), Cohere Embed v5. Leaderboard order among the top models was not
+re-verified; at 150 pages any of them is more than enough.</p>
+
+<h3>Rerankers</h3>
+<table>
+    <tr><th style="width:42%">Model</th><th class="n">Params</th><th style="width:12%">Licence</th><th>Note</th></tr>
+    <tr><td><code>cross-encoder/ms-marco-MiniLM-L6-v2</code></td><td class="n">23M</td><td>Apache-2.0</td><td>Most used; 23 MB in-browser. A cheap first upgrade for the demo.</td></tr>
+    <tr><td><code>Alibaba-NLP/gte-reranker-modernbert-base</code></td><td class="n">150M</td><td>Apache-2.0</td><td><span class="pick">Best small open English reranker.</span> 8,192-token passages.</td></tr>
+    <tr><td><code>BAAI/bge-reranker-v2-m3</code></td><td class="n">568M</td><td>Apache-2.0</td><td>Multilingual default.</td></tr>
+    <tr><td>Foundry IQ semantic ranker</td><td class="n">hosted</td><td>Azure</td><td>Built into the Azure route: $1 per 1,000 queries. Nothing to deploy.</td></tr>
+</table>
+<p><b>When to add a reranker:</b> not for 14 FAQs. Add one when the guides are chunked into several hundred passages:
+retrieve the top 30 or so, rerank to the top 5 to 20. Anthropic measured retrieval failures dropping from 2.9% to 1.9%
+by adding one on top of hybrid search.</p>
+
+<h2 class="break">8. If you do want to train something</h2>
+
+<div class="box">
+    <b class="t">Order of usefulness for this project</b>
+    <p><b>1.</b> Fine-tune the <b>embedding model</b> on question/passage pairs from the guides (cheap, measurable gain).
+    <b>2.</b> Fine-tune a <b>reranker</b>, only if testing shows ranking mistakes.
+    <b>3.</b> Fine-tune a <b>BERT QA model</b>: low value, the answers are procedures, not spans.
+    <b>4.</b> Fine-tune a <b>chat model</b>: only for tone or format, and keep retrieval in place.</p>
+</div>
+
+<h3>Recipe A: fine-tune an embedding model (the BERT-family option that pays off)</h3>
+<ol>
+    <li><b>Chunk</b> both guides into passages of about 300 to 500 words, keeping section headings with each chunk.</li>
+    <li><b>Generate questions.</b> Ask a chat model for 3 to 5 questions a local-government user might ask that each
+        passage answers. About 400 chunks gives 1,200 to 2,000 pairs. Have a subject expert skim them. Hold out 10%.</li>
+    <li><b>Train</b> with the <code>sentence-transformers</code> library on one Azure ML GPU instance
+        (<code>Standard_NC4as_T4_v3</code>, about $0.53 an hour). Expect minutes, under $1.</li>
+    <li><b>Measure</b> on the held-out pairs before and after. A published example on similar data moved NDCG@10 from
+        0.77 to 0.83; your gain is not guaranteed, which is why you measure.</li>
+    <li><b>Use it</b> as the embedding model in your own index, or export to ONNX for the browser demo.</li>
+</ol>
+<pre>from sentence_transformers import SentenceTransformer, SentenceTransformerTrainer, losses
+from datasets import load_dataset
+
+model = SentenceTransformer("Alibaba-NLP/gte-modernbert-base")
+pairs = load_dataset("json", data_files="luca_pairs.jsonl")["train"]   # {"anchor": question, "positive": passage}
+loss  = losses.MultipleNegativesRankingLoss(model)                       # other passages in the batch act as wrong answers
+
+SentenceTransformerTrainer(model=model, train_dataset=pairs, loss=loss).train()
+model.save_pretrained("luca-embed-v1")</pre>
+
+<h3>Recipe B: fine-tune a chat model on Azure (commercial Azure only)</h3>
+<table>
+    <tr><th style="width:22%">Model</th><th class="n">Training $/1M tokens</th><th class="n">Hosting once deployed</th><th>Note</th></tr>
+    <tr><td>gpt-4.1-nano</td><td class="n">1.50</td><td class="n">$1.70 / hour</td><td rowspan="3">Hosting is about <b>$1,224 a month</b>, charged whether or not anyone uses it. A "Developer" deployment has no hosting fee but is deleted after 24 hours.</td></tr>
+    <tr><td>gpt-4.1-mini</td><td class="n">5.00</td><td class="n">$1.70 / hour</td></tr>
+    <tr><td>gpt-4.1</td><td class="n">25.00</td><td class="n">$1.70 / hour</td></tr>
+    <tr><td>Ministral 3B / gpt-oss-20b / Llama 3.3 70B</td><td class="n">1.00 / 3.60 / 4.50</td><td class="n">$0.30 to $0.65 / hour</td><td>Open-weight models, serverless training.</td></tr>
+</table>
+<p>The GPT-5 and GPT-6 families do not offer ordinary fine-tuning. Training data is a JSONL file, one conversation per
+line, uploaded in the Foundry portal (not read from Blob):</p>
+<pre>{"messages":[{"role":"system","content":"Answer only from the 2030 LUCA materials and name the source."},
+             {"role":"user","content":"Can my town take part in LUCA?"},
+             {"role":"assistant","content":"Yes, if it is an active, functioning government. Eligible governments include ... (FAQ, Question 2)"}]}</pre>
+<p>A run on 500 pairs with gpt-4.1-mini costs only about $4. The hosting fee is what makes this the wrong tool for a
+low-traffic FAQ assistant.</p>
+
+<h3>Recipe C: BERT extractive QA</h3>
+<p>Start from <code>deepset/roberta-base-squad2</code> or <code>deepset/deberta-v3-base-squad2</code> and continue
+training on a few hundred to about 2,000 SQuAD-format examples (question, passage, the exact answer text and where it
+starts). Same Azure ML GPU, same cost range as Recipe A. Deploying it as a managed online endpoint bills the VM
+continuously (a small CPU VM is about $211 a month).</p>
+
+<h2>9. Small models that can write answers (for self-hosting)</h2>
+<table>
+    <tr><th style="width:30%">Model</th><th class="n">Params</th><th class="n">Context</th><th style="width:11%">Licence</th><th>Note</th></tr>
+    <tr><td><code>microsoft/Phi-4-mini-instruct</code></td><td class="n">3.8B</td><td class="n">128K</td><td>MIT</td><td>Microsoft's small model; also sold per-token in Foundry. No Phi-5 exists yet.</td></tr>
+    <tr><td><code>google/gemma-4-E4B-it</code> / <code>gemma-4-12B-it</code></td><td class="n">4.5B / 12B</td><td class="n">128K / 256K</td><td>Apache-2.0</td><td>Strong 2026 options; the 12B is a good single-GPU answer writer.</td></tr>
+    <tr><td><code>Qwen/Qwen3.5-4B</code> / <code>-9B</code></td><td class="n">4.7B / 9.7B</td><td class="n">262K</td><td>Apache-2.0</td><td>Thinks by default; turn that off for short answers. Check agency policy on model origin.</td></tr>
+    <tr><td><code>meta-llama/Llama-3.2-3B-Instruct</code></td><td class="n">3.2B</td><td class="n">128K</td><td>Llama licence</td><td>Widely supported; gated download.</td></tr>
+    <tr><td><code>mistralai/Mistral-Nemo-Instruct-2407</code></td><td class="n">12B</td><td class="n">128K</td><td>Apache-2.0</td><td>Reliable mid-size option.</td></tr>
+</table>
+<p><b>In the browser:</b> models small enough to download (Qwen3-0.6B at 570 MB, Gemma-3-1B at 763 MB) need WebGPU and
+still invent details. That is why the demo quotes official text instead of generating. A local stack for a laptop or
+on-premises server is Ollama plus one model above, plus an embedding model, plus a small vector store (Chroma, LanceDB
+or pgvector). It costs nothing per question, and answer quality is noticeably below the hosted models.</p>
+
+<h2>10. Options outside Azure</h2>
+<table>
+    <tr><th style="width:21%">Platform</th><th style="width:36%">Equivalent service</th><th>Notes</th></tr>
+    <tr><td><b>AWS</b></td><td>S3 &rarr; Bedrock Knowledge Bases &rarr; a Bedrock model</td><td>Available in GovCloud; Bedrock is FedRAMP High there. Use S3 Vectors, not OpenSearch Serverless (which has a floor near $350 a month).</td></tr>
+    <tr><td><b>Google Cloud</b></td><td>Vertex AI Search, or RAG Engine with Gemini</td><td>FedRAMP High through Assured Workloads; some features must be switched off.</td></tr>
+    <tr><td><b>OpenAI direct</b></td><td>Responses API with file search; or a custom GPT for a zero-code demo</td><td>Same token prices as Azure. Not FedRAMP by itself; the federal route is Azure OpenAI.</td></tr>
+    <tr><td><b>Anthropic Claude</b></td><td>Documents in the prompt with prompt caching and the Citations feature; Claude Projects for zero-code</td><td>1M-token context; citations return the PDF page and quoted text. Reachable through Bedrock, Vertex and Foundry.</td></tr>
+    <tr><td><b>Fully local</b></td><td>Ollama or llama.cpp with LlamaIndex, LangChain or Haystack</td><td>Data never leaves the machine. Needs 16 GB RAM or a GPU.</td></tr>
+</table>
+
+<h2>11. Before anyone outside the team uses it</h2>
+<div class="cols">
+    <div class="card">
+        <b class="t">Build a test set first</b>
+        <ul>
+            <li>50 to 100 questions: the 14 FAQs reworded several ways, questions from each guide chapter, and
+                off-topic questions that must be declined.</li>
+            <li>The repo already has 75 in <code>tools/eval-questions.js</code> and a runner at
+                <code>tools/evaluate.html</code>.</li>
+            <li>Tools: Foundry evaluators for groundedness and relevance (commercial only), or open-source
+                <b>RAGAS</b> and <b>promptfoo</b>, which work anywhere.</li>
+        </ul>
+    </div>
+    <div class="card">
+        <b class="t">Rules for the system prompt</b>
+        <ul>
+            <li>Answer only from the supplied LUCA documents. If the answer is not there, say so and give
+                2030.LUCA@census.gov.</li>
+            <li>Name the document and section for every answer.</li>
+            <li>Quote dates, deadlines and field names exactly.</li>
+            <li>Never ask for or repeat address records or other Title 13 material.</li>
+        </ul>
+    </div>
+</div>
+
+<div class="box warn">
+    <b class="t">Things I could not confirm, so check them</b>
+    <ul>
+        <li>Which Azure cloud your subscription is in. Sections 3 and 4 depend on it.</li>
+        <li>Whether fine-tuning is offered in Azure Government (no Gov regions are listed).</li>
+        <li>Minimum example counts for Azure fine-tuning; current docs defer to per-model limits.</li>
+        <li>Exact ranking among the top embedding models (the public leaderboard could not be read automatically).</li>
+        <li>The reported Copilot Studio price increase for January 2027.</li>
+        <li>The two 70-page guides are not public yet, so nothing here was tested against them. Tables, screenshots
+            and multi-column pages may need Document Intelligence to extract cleanly.</li>
+    </ul>
+</div>
+
+<p class="small"><b>Main sources.</b> Microsoft Learn: Foundry IQ and agentic retrieval, models sold directly by Azure (commercial
+and Government), fine-tuning overview and cost management, Foundry in Azure Government, Copilot Studio quotas, billing
+and GCC requirements. Azure Retail Prices API. Hugging Face model cards and API. Transformers.js documentation.
+Anthropic "Contextual Retrieval" and pricing pages. OpenAI pricing and accuracy guide. sentence-transformers training
+documentation. Embedding model comparison in Section 7 marked "tested here" was run on this project's own 75-question set.</p>
+
+</body>
+</html>
